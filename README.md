@@ -78,3 +78,7 @@ src/main/java/vcrelay/
 src/hookcheck/      the per-version check against Simple Voice Chat's real classes
 versions/<mc>/      one Gradle project per Minecraft version: just its version numbers
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
