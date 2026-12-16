@@ -1,0 +1,98 @@
+// Shared by every versions/<mc> project: the same sources, built against that version's Minecraft and Simple Voice Chat.
+def remap = pluginManager.hasPlugin('net.fabricmc.fabric-loom-remap')
+def javaVersion = (project.findProperty('java_version') ?: '21') as int
+def mcLabel = project.findProperty('mc_label') ?: project.minecraft_version
+def svc = "maven.modrinth:simple-voice-chat:${project.svc_version_id}"
+
+version = "${project.mod_version}+mc${mcLabel}"
+group = project.maven_group
+
+base {
+    archivesName = 'voicechat-bridge'
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+    mavenCentral()
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir rootProject.file('src/main/java')
+        }
+        resources {
+            srcDir rootProject.file('src/main/resources')
+        }
+    }
+    hookcheck {
+        java {
+            srcDir rootProject.file('src/hookcheck/java')
+        }
+    }
+}
+sourceSets.hookcheck.compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+sourceSets.hookcheck.runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    if (remap) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+        modImplementation svc
+    } else {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+        implementation svc
+    }
+}
+
+processResources {
+    def props = [
+            version             : project.version,
+            minecraft_dependency: project.minecraft_dependency,
+            voicechat_dependency: project.voicechat_dependency,
+            java_version        : javaVersion
+    ]
+    inputs.properties props
+    filesMatching('fabric.mod.json') {
+        expand props
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaVersion
+}
+
+tasks.register('collectJar', Copy) {
+    dependsOn ':cleanLibs'
+    from tasks.named(remap ? 'remapJar' : 'jar')
+    into rootProject.layout.buildDirectory.dir('libs')
+    rename { "voicechat-bridge-${project.mod_version}-mc${mcLabel}.jar" }
+}
+
+// Proves the hooks and the bytes against this version's real Simple Voice Chat classes.
+def svcJar = configurations.detachedConfiguration(dependencies.create(svc))
+svcJar.transitive = false
+tasks.register('hookCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('processResources'), tasks.named('hookcheckClasses')
+    classpath = sourceSets.hookcheck.runtimeClasspath
+    mainClass = 'vcrelay.bridge.HookCheck'
+    def modJson = layout.buildDirectory.file('resources/main/fabric.mod.json')
+    doFirst {
+        args svcJar.singleFile.absolutePath, modJson.get().asFile.absolutePath
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "vcrelay-shim",
+  "version": "${version}",
+  "name": "Voice Chat Bridge",
+  "description": "Lets the official Simple Voice Chat mod use a vcrelay voice relay, so proximity voice chat works on servers that don't run it (e.g. 2b2t).",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["vcrelay.shim.fabric.ShimClient"]
+  },
+  "mixins": ["vcrelay-shim.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft_dependency}",
+    "java": ">=${java_version}",
+    "voicechat": "${voicechat_dependency}",
+    "fabric-networking-api-v1": "*",
+    "fabric-lifecycle-events-v1": "*"
+  }
+}

@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'voicechat-bridge'
+
+['1.21.1', '1.21.4', '1.21.8', '1.21.11', '26.1', '26.2', '26.3', '26.4'].each { mc ->
+    include ":versions:${mc}"
+}

@@ -1,0 +1,24 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
+
+tasks.register('cleanLibs', Delete) {
+    delete layout.buildDirectory.dir('libs')
+}
+
+tasks.register('build') {
+    group = 'build'
+    description = 'Builds the bridge jar for every Minecraft version into build/libs.'
+    dependsOn { subprojects.collect { it.tasks.findByName('collectJar') }.findAll { it != null } }
+}
+
+tasks.register('hookCheck') {
+    group = 'verification'
+    description = 'Checks every version against its own Simple Voice Chat jar.'
+    dependsOn { subprojects.collect { it.tasks.findByName('hookCheck') }.findAll { it != null } }
+}
+
+tasks.register('clean', Delete) {
+    delete layout.buildDirectory
+}

@@ -1,0 +1,16 @@
+# build output
+build/
+.gradle/
+run/
+*.class
+logs/
+
+# Simple Voice Chat is All Rights Reserved: its jars never go in this repo (Gradle fetches them from Modrinth)
+voicechat-*.jar
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

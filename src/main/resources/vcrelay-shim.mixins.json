@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vcrelay.shim.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ClientServerNetManagerMixin", "ClientServerChannelMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
