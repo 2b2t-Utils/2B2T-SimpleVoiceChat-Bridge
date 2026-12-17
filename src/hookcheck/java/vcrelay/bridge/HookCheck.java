@@ -76,6 +76,43 @@ public final class HookCheck {
             }
             require(found, "no getter (or record component) returns an authlib type with joinServer");
         });
+        check("socket hook: SVC builds each connection's socket from ClientVoicechatInitializationEvent", () -> {
+            Method m = Class.forName("de.maxhenkel.voicechat.plugins.ClientPluginManager")
+                    .getMethod("getClientSocketImplementation");
+            require(m.getReturnType() == de.maxhenkel.voicechat.api.ClientVoicechatSocket.class, "unexpected shape: " + m);
+            de.maxhenkel.voicechat.api.events.ClientVoicechatInitializationEvent.class
+                    .getMethod("setSocketImplementation", de.maxhenkel.voicechat.api.ClientVoicechatSocket.class);
+            de.maxhenkel.voicechat.plugins.impl.ClientVoicechatSocketImpl.class.getConstructor();
+            de.maxhenkel.voicechat.voice.client.ClientVoicechatConnection.class.getMethod("getSocket");
+        });
+        check("our fabric.mod.json registers the end-to-end plugin with SVC", () -> {
+            var entry = modJson(Files.readString(ourModJson)).getAsJsonObject("entrypoints").getAsJsonArray("voicechat");
+            require(entry != null && entry.size() == 1, "no voicechat entrypoint");
+            Class<?> plugin = Class.forName(entry.get(0).getAsString());
+            require(de.maxhenkel.voicechat.api.VoicechatPlugin.class.isAssignableFrom(plugin), plugin + " isn't a VoicechatPlugin");
+        });
+        check("Minecraft holds the account's chat key: getProfileKeyPairManager().prepareKeyPair()", () -> {
+            net.minecraft.client.Minecraft.class.getMethod("getProfileKeyPairManager");
+            net.minecraft.client.multiplayer.ProfileKeyPairManager.class.getMethod("prepareKeyPair");
+            net.minecraft.world.entity.player.ProfileKeyPair.class.getMethod("privateKey");
+            net.minecraft.world.entity.player.ProfilePublicKey.Data.class.getConstructor(
+                    java.time.Instant.class, java.security.PublicKey.class, byte[].class);
+            net.minecraft.world.entity.player.ProfilePublicKey.class.getMethod("createValidated",
+                    net.minecraft.util.SignatureValidator.class, UUID.class, net.minecraft.world.entity.player.ProfilePublicKey.Data.class);
+        });
+        check("Mojang's chat key validator is reachable by type, one way only", () -> {
+            int direct = 0;
+            boolean services = false;
+            for (Method m : net.minecraft.client.Minecraft.class.getMethods()) {
+                if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) {
+                    continue;
+                }
+                direct += m.getReturnType() == net.minecraft.util.SignatureValidator.class ? 1 : 0;
+                services |= m.getReturnType() == net.minecraft.server.Services.class;
+            }
+            boolean viaServices = services && vcrelay.shim.fabric.SvcBridge.servicesValidatorFound();
+            require(direct + (viaServices ? 1 : 0) == 1, "direct getters " + direct + ", via services() " + viaServices);
+        });
         check("every tunnelled incoming channel is a NetManager field", () -> {
             for (String field : List.of("secretChannel", "playerStateChannel", "playerStatesChannel", "removePlayerStateChannel",
                     "addGroupChannel", "removeGroupChannel", "joinedGroupChannel")) {

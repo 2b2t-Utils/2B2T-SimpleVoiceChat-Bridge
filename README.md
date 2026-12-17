@@ -17,14 +17,14 @@ Chat's own proximity voice, menus and keys with the players near you. On every o
 
 | Minecraft | Bridge jar | Simple Voice Chat (Fabric) | Java |
 |---|---|---|---|
-| 1.21 / 1.21.1 | `voicechat-bridge-0.1.5-mc1.21.1.jar` | 1.21.1-2.6.x | 21 |
-| 1.21.4 | `voicechat-bridge-0.1.5-mc1.21.4.jar` | 1.21.4-2.6.x | 21 |
-| 1.21.7 / 1.21.8 | `voicechat-bridge-0.1.5-mc1.21.8.jar` | 1.21.8-2.6.x | 21 |
-| 1.21.11 | `voicechat-bridge-0.1.5-mc1.21.11.jar` | 1.21.11-2.6.x | 21 |
-| 26.1.x | `voicechat-bridge-0.1.5-mc26.1.jar` | 2.6.x for 26.1 | 25 |
-| 26.2.x | `voicechat-bridge-0.1.5-mc26.2.jar` | 2.6.x for 26.2 | 25 |
-| 26.3.x | `voicechat-bridge-0.1.5-mc26.3.jar` | 2.6.x for 26.3 | 25 |
-| 26.4.x | `voicechat-bridge-0.1.5-mc26.4.jar` | 2.6.x for 26.4 | 25 |
+| 1.21 / 1.21.1 | `voicechat-bridge-0.2.0-mc1.21.1.jar` | 1.21.1-2.6.x | 21 |
+| 1.21.4 | `voicechat-bridge-0.2.0-mc1.21.4.jar` | 1.21.4-2.6.x | 21 |
+| 1.21.7 / 1.21.8 | `voicechat-bridge-0.2.0-mc1.21.8.jar` | 1.21.8-2.6.x | 21 |
+| 1.21.11 | `voicechat-bridge-0.2.0-mc1.21.11.jar` | 1.21.11-2.6.x | 21 |
+| 26.1.x | `voicechat-bridge-0.2.0-mc26.1.jar` | 2.6.x for 26.1 | 25 |
+| 26.2.x | `voicechat-bridge-0.2.0-mc26.2.jar` | 2.6.x for 26.2 | 25 |
+| 26.3.x | `voicechat-bridge-0.2.0-mc26.3.jar` | 2.6.x for 26.3 | 25 |
+| 26.4.x | `voicechat-bridge-0.2.0-mc26.4.jar` | 2.6.x for 26.4 | 25 |
 
 Plus [Fabric Loader](https://fabricmc.net/use/) 0.16 or newer. Fabric API isn't needed: Simple Voice Chat bundles the
 parts the bridge uses. Fabric refuses to load the bridge next to any other Simple Voice Chat version, so an update can't
@@ -39,6 +39,11 @@ silently break it. Don't install another 2b2tVC client next to it.
 3. Join 2b2t. Once you're on the main server (not the queue), chat shows `connected to voice relay 2b2tvc.fun` and
    Simple Voice Chat works as usual: push to talk, whisper, volumes, the lot.
 
+Voice is end-to-end encrypted, which uses your account's Minecraft chat key: if chat is turned off for your account
+(Microsoft account settings), nobody can hear you. The chat key only signs your voice identity, inside your game: all
+that's sent is its public half, the same one Minecraft already gives every server you join. Everyone needs bridge 0.2.0
+or newer, or another 2b2tVC client from after end-to-end voice; older ones can't connect to the relay any more.
+
 Settings are in `.minecraft/config/vcrelay-shim.properties` (written on first start): `relay_url` (empty = the
 built-in relay), `servers` (default `2b2t.org, *.2b2t.org`), `enabled`. Details are in [docs/bridge.md](docs/bridge.md).
 
@@ -48,7 +53,7 @@ You need a JDK 25 (it also compiles the Java 21 jars). Everything else comes thr
 Simple Voice Chat jar from Modrinth, so the first build takes a few minutes.
 
 ```bash
-./gradlew build          # -> build/libs/voicechat-bridge-0.1.5-mc<version>.jar for all 8 versions
+./gradlew build          # -> build/libs/voicechat-bridge-0.2.0-mc<version>.jar for all 8 versions
 ./gradlew hookCheck      # checks every version against its own Simple Voice Chat jar
 ```
 
@@ -62,7 +67,10 @@ API), change that line and rebuild.
 The bridge hooks the point where Simple Voice Chat sends its messages to the server, serializes them with Simple Voice
 Chat's own code, and sends them to the relay over a websocket. Replies from the relay are handed to Simple Voice Chat's
 own handlers, as if the server had sent them. Simple Voice Chat then talks voice over UDP to the relay exactly as it
-would to a normal voice server.
+would to a normal voice server, through a socket the bridge hands it with Simple Voice Chat's own plugin API. That
+socket seals every microphone frame with your own key before it leaves, and opens every frame you receive, so the relay
+only ever forwards ciphertext and can't listen in. Your client alone hands your key to the players it sees within
+range, and every key is tied to a Mojang-signed account, so a relay can't sneak in a listener of its own.
 
 It treats the relay and the Minecraft server as untrusted: every relay message is checked before Simple Voice Chat sees
 it, a voice secret is only accepted when asked for and only if it points at the relay, the Mojang login is bound to the
@@ -71,7 +79,8 @@ relay's name (your access token never leaves your PC), and proximity goes out as
 
 ```
 src/main/java/vcrelay/
-  shim/fabric/      the Fabric side: Simple Voice Chat hooks (SvcBridge), Minecraft access (Mc), entrypoint
+  shim/fabric/      the Fabric side: Simple Voice Chat hooks (SvcBridge), Minecraft access (Mc), entrypoints,
+                    and the end-to-end socket (E2ePlugin, E2eSocket)
   shim/mixin/       the two mixins into Simple Voice Chat
   shim/             the relay link and its checks (a copy of the API's client core)
   codec/            the relay + voice wire codec (a copy of the API's)

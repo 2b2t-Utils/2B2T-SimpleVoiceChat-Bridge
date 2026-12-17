@@ -19,7 +19,7 @@ Fabric refuses to load the bridge next to any other SVC version, so a big SVC up
 
 ## Install
 
-1. Put the bridge jar for your Minecraft version (`voicechat-bridge-0.1.5-mc<version>.jar`) in `.minecraft/mods/`, next
+1. Put the bridge jar for your Minecraft version (`voicechat-bridge-0.2.0-mc<version>.jar`) in `.minecraft/mods/`, next
    to Simple Voice Chat's Fabric jar for the same version.
 2. If the jar has no relay built in (see "A built-in relay" below), start the game once and set `relay_url` in
    `.minecraft/config/vcrelay-shim.properties` to your relay, e.g. `relay_url=wss://vc.example.com/v1/control`.
@@ -64,6 +64,8 @@ The relay a jar connects to with nothing configured is in `src/main/resources/vc
 | auth | the game's session service: `joinServer(profileId, accessToken, serverId)` | the exact call vanilla makes when joining an online-mode server; the token goes to Mojang only. The bridge derives `serverId` itself from the relay host it dialled, so even a hostile relay can't use your login elsewhere |
 | reconnect | `ClientManager.onJoinWorld()` (private, via reflection) | after a relay drop, re-runs SVC's own "joined a world" flow: close UDP, request a fresh secret |
 | proximity | client tick, twice a second, only while SVC is connected and voice isn't disabled | `vcrelay:visible`: only players within voice range, as a band (within 24 / within 48). No exact distances, never coordinates |
+| end-to-end | SVC's plugin API: `ClientVoicechatInitializationEvent.setSocketImplementation` (the `voicechat` entrypoint, `E2ePlugin`) | on a tunnelled server, SVC's UDP socket is wrapped in `E2eSocket`: microphone frames are sealed with the client core's `E2e` before they leave, sound frames opened before SVC decodes them, group and location sounds dropped. If SVC ever talks to the relay over a socket that isn't ours, the bridge closes SVC's voice connection |
+| chat key | `Minecraft.getProfileKeyPairManager().prepareKeyPair()`; Mojang's validator found by type (`getProfileKeySignatureValidator()` up to 1.21.8, `services()` after) | signs this session's end-to-end identity, and checks everyone else's against Mojang |
 
 The wire protocol is in [control-protocol.md](../../docs/control-protocol.md). Minecraft is used through Fabric's intermediary
 names (`class_310` = `Minecraft`, ...), all in one file, [`Mc.java`](../src/main/java/vcrelay/shim/fabric/Mc.java),
@@ -97,10 +99,13 @@ malicious relay:
   connected elsewhere, ...) the link stays off until you rejoin the server. SVC's packets are still swallowed, so
   nothing goes to 2b2t instead.
 
-What any relay you use can still see, by design: your IP, your UUID, when you're online, your voice (it hands out the
-voice key), and which other relay users are within 48 blocks of you. It can also inject audio as a nearby player, or
-rename players in SVC's UI, exactly like any Simple Voice Chat server. So only use a relay you trust. Never set
-`allow_insecure=true` for a remote relay.
+- **Can't listen in.** Voice is end-to-end encrypted (see the control protocol): the relay forwards frames sealed
+  with keys it never gets, can't pass off audio as someone else's or replay it, and can't add a listener, because
+  only your client decides who gets your key and every key is tied to a Mojang-signed account. Covered by `E2eTests`.
+
+What any relay you use can still see, by design: your IP, your UUID, when you're online, when you talk and roughly how
+much, and which other relay users are within 48 blocks of you. It can drop your voice, or rename players in SVC's UI.
+Never set `allow_insecure=true` for a remote relay.
 
 ## Building
 
@@ -108,7 +113,7 @@ You need a JDK 25 (it also compiles the Java 21 jars). Everything else comes thr
 Fabric, and each version's Simple Voice Chat jar from Modrinth's maven, so the first build takes a few minutes.
 
 ```bash
-./gradlew build          # -> build/libs/voicechat-bridge-0.1.5-mc<version>.jar, one per Minecraft version
+./gradlew build          # -> build/libs/voicechat-bridge-0.2.0-mc<version>.jar, one per Minecraft version
 ./gradlew hookCheck      # checks every version against its own Simple Voice Chat jar
 ```
 

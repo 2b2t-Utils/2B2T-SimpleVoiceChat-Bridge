@@ -63,7 +63,7 @@ public final class SvcBridge {
 
     private static ShimConfig config = ShimConfig.off("not initialized");
     private static String clientVersion = "vcrelay-shim";
-    private static RelayLink link;
+    private static volatile RelayLink link;
     private static boolean svcRequestedSecret;
     private static volatile boolean inSession;
     private static volatile boolean tunnelling;
@@ -141,7 +141,7 @@ public final class SvcBridge {
         stopLink();
         svcClosedAfterFatal = false;
         LOG.info("tunnelling Simple Voice Chat for {} through {}", server, config.relayUrl);
-        link = new RelayLink(config.relayUrl, server, clientVersion, new Callbacks());
+        link = new RelayLink(config.relayUrl, server, clientVersion, new Callbacks(), Mc.profileKeys());
         link.start();
         return link;
     }
@@ -151,6 +151,20 @@ public final class SvcBridge {
             link.close();
             link = null;
         }
+    }
+
+    // the link voice goes through right now, or null when SVC talks to the Minecraft server's own voice chat
+    static RelayLink activeLink() {
+        RelayLink current = link;
+        return tunnelling ? current : null;
+    }
+
+    static boolean tunnelling() {
+        return tunnelling;
+    }
+
+    public static boolean servicesValidatorFound() {
+        return Mc.servicesValidator() != null;
     }
 
     static void onSessionStart() {
@@ -187,6 +201,11 @@ public final class SvcBridge {
             svcClosedAfterFatal = true;
             closeSvcVoice();
         }
+        if (current != null && tunnelling && !svcClosedAfterFatal && svcSocketIsBare()) {
+            svcClosedAfterFatal = true; // never let SVC talk to the relay without the end-to-end layer
+            closeSvcVoice();
+            Mc.chat("voice is off: the end-to-end layer couldn't attach to Simple Voice Chat (another voice chat addon?)");
+        }
         if (current == null || current.state() != RelayLink.State.AUTHED || ++ticks % VISIBILITY_INTERVAL_TICKS != 0
                 || !svcVoiceActive()) {
             return;
@@ -195,6 +214,12 @@ public final class SvcBridge {
         if (seen != null) {
             current.sendVisible(seen);
         }
+    }
+
+    private static boolean svcSocketIsBare() {
+        de.maxhenkel.voicechat.voice.client.ClientVoicechat client = ClientManager.getClient();
+        de.maxhenkel.voicechat.voice.client.ClientVoicechatConnection connection = client == null ? null : client.getConnection();
+        return connection != null && !(connection.getSocket() instanceof E2eSocket);
     }
 
     private static boolean svcVoiceActive() {

@@ -6,7 +6,8 @@
   "description": "Lets the official Simple Voice Chat mod use a vcrelay voice relay, so proximity voice chat works on servers that don't run it (e.g. 2b2t).",
   "environment": "client",
   "entrypoints": {
-    "client": ["vcrelay.shim.fabric.ShimClient"]
+    "client": ["vcrelay.shim.fabric.ShimClient"],
+    "voicechat": ["vcrelay.shim.fabric.E2ePlugin"]
   },
   "mixins": ["vcrelay-shim.mixins.json"],
   "depends": {
