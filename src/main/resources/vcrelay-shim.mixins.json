@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "vcrelay.shim.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ClientServerNetManagerMixin", "ClientServerChannelMixin"],
+  "client": ["ClientServerNetManagerMixin", "ClientServerChannelMixin", "ClientCommandMixin"],
   "injectors": {
     "defaultRequire": 1
   }

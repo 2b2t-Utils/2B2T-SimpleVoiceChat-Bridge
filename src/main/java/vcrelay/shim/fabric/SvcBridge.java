@@ -153,6 +153,25 @@ public final class SvcBridge {
         }
     }
 
+    // "/vcbridge debug" typed in chat: answered on this PC and never sent to the server
+    public static boolean handleCommand(String command) {
+        String typed = command.trim();
+        if (!typed.equals("vcbridge") && !typed.startsWith("vcbridge ")) {
+            return false;
+        }
+        if (typed.substring("vcbridge".length()).trim().equals("debug")) {
+            RelayLink current = activeLink();
+            if (current == null) {
+                Mc.chat("not connected to a voice relay right now (voice only runs on 2b2t)");
+            } else {
+                current.debug(Mc::playerName, (text, problem) -> Mc.chat(text));
+            }
+        } else {
+            Mc.chat("Voice Chat Bridge: /vcbridge debug shows why voice works or doesn't");
+        }
+        return true;
+    }
+
     // the link voice goes through right now, or null when SVC talks to the Minecraft server's own voice chat
     static RelayLink activeLink() {
         RelayLink current = link;

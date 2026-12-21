@@ -1,6 +1,7 @@
 package vcrelay.shim.fabric;
 
 import de.maxhenkel.voicechat.voice.client.ChatUtils;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,6 +12,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Services;
 import net.minecraft.util.SignatureValidator;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.ProfileKeyPair;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import vcrelay.codec.ControlPayload;
@@ -158,6 +160,14 @@ final class Mc {
                     return false;
                 }
             }
+
+            @Override
+            public String missingKeyHint() {
+                return FabricLoader.getInstance().isModLoaded("nochatreports")
+                        ? "No Chat Reports is installed and keeps the game from having a chat key: remove it, or allow "
+                        + "chat signing for 2b2t in its settings, then rejoin"
+                        : null;
+            }
         };
     }
 
@@ -237,6 +247,13 @@ final class Mc {
         }
         seen.sort(Comparator.comparingDouble(ControlPayload.Seen::distance));
         return seen.size() > cap ? List.copyOf(seen.subList(0, cap)) : seen;
+    }
+
+    // a loaded player's name, for the debug readout
+    static String playerName(UUID id) {
+        ClientLevel level = client().level;
+        Player player = level == null ? null : level.getPlayerByUUID(id);
+        return player == null ? null : player.getName().getString();
     }
 
     static void onMainThread(Runnable task) {

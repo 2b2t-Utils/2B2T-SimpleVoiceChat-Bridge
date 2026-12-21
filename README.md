@@ -17,14 +17,14 @@ Chat's own proximity voice, menus and keys with the players near you. On every o
 
 | Minecraft | Bridge jar | Simple Voice Chat (Fabric) | Java |
 |---|---|---|---|
-| 1.21 / 1.21.1 | `voicechat-bridge-0.2.0-mc1.21.1.jar` | 1.21.1-2.6.x | 21 |
-| 1.21.4 | `voicechat-bridge-0.2.0-mc1.21.4.jar` | 1.21.4-2.6.x | 21 |
-| 1.21.7 / 1.21.8 | `voicechat-bridge-0.2.0-mc1.21.8.jar` | 1.21.8-2.6.x | 21 |
-| 1.21.11 | `voicechat-bridge-0.2.0-mc1.21.11.jar` | 1.21.11-2.6.x | 21 |
-| 26.1.x | `voicechat-bridge-0.2.0-mc26.1.jar` | 2.6.x for 26.1 | 25 |
-| 26.2.x | `voicechat-bridge-0.2.0-mc26.2.jar` | 2.6.x for 26.2 | 25 |
-| 26.3.x | `voicechat-bridge-0.2.0-mc26.3.jar` | 2.6.x for 26.3 | 25 |
-| 26.4.x | `voicechat-bridge-0.2.0-mc26.4.jar` | 2.6.x for 26.4 | 25 |
+| 1.21 / 1.21.1 | `voicechat-bridge-0.2.1-mc1.21.1.jar` | 1.21.1-2.6.x | 21 |
+| 1.21.4 | `voicechat-bridge-0.2.1-mc1.21.4.jar` | 1.21.4-2.6.x | 21 |
+| 1.21.7 / 1.21.8 | `voicechat-bridge-0.2.1-mc1.21.8.jar` | 1.21.8-2.6.x | 21 |
+| 1.21.11 | `voicechat-bridge-0.2.1-mc1.21.11.jar` | 1.21.11-2.6.x | 21 |
+| 26.1.x | `voicechat-bridge-0.2.1-mc26.1.jar` | 2.6.x for 26.1 | 25 |
+| 26.2.x | `voicechat-bridge-0.2.1-mc26.2.jar` | 2.6.x for 26.2 | 25 |
+| 26.3.x | `voicechat-bridge-0.2.1-mc26.3.jar` | 2.6.x for 26.3 | 25 |
+| 26.4.x | `voicechat-bridge-0.2.1-mc26.4.jar` | 2.6.x for 26.4 | 25 |
 
 Plus [Fabric Loader](https://fabricmc.net/use/) 0.16 or newer. Fabric API isn't needed: Simple Voice Chat bundles the
 parts the bridge uses. Fabric refuses to load the bridge next to any other Simple Voice Chat version, so an update can't
@@ -41,8 +41,10 @@ silently break it. Don't install another 2b2tVC client next to it.
 
 Voice is end-to-end encrypted, which uses your account's Minecraft chat key: if chat is turned off for your account
 (Microsoft account settings), nobody can hear you. The chat key only signs your voice identity, inside your game: all
-that's sent is its public half, the same one Minecraft already gives every server you join. Everyone needs bridge 0.2.0
-or newer, or another 2b2tVC client from after end-to-end voice; older ones can't connect to the relay any more.
+that's sent is its public half, the same one Minecraft already gives every server you join. If No Chat Reports is
+installed, the bridge says so in chat: remove it, or allow chat signing for 2b2t in its settings. `/vcbridge debug`
+shows why voice works or doesn't, for you and for each player near you. Everyone needs bridge 0.2.0 or newer, or another
+2b2tVC client from after end-to-end voice; older ones can't connect to the relay any more.
 
 Settings are in `.minecraft/config/vcrelay-shim.properties` (written on first start): `relay_url` (empty = the
 built-in relay), `servers` (default `2b2t.org, *.2b2t.org`), `enabled`. Details are in [docs/bridge.md](docs/bridge.md).
@@ -53,7 +55,7 @@ You need a JDK 25 (it also compiles the Java 21 jars). Everything else comes thr
 Simple Voice Chat jar from Modrinth, so the first build takes a few minutes.
 
 ```bash
-./gradlew build          # -> build/libs/voicechat-bridge-0.2.0-mc<version>.jar for all 8 versions
+./gradlew build          # -> build/libs/voicechat-bridge-0.2.1-mc<version>.jar for all 8 versions
 ./gradlew hookCheck      # checks every version against its own Simple Voice Chat jar
 ```
 

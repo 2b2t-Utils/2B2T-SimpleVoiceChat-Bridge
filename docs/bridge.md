@@ -66,6 +66,8 @@ The relay a jar connects to with nothing configured is in `src/main/resources/vc
 | proximity | client tick, twice a second, only while SVC is connected and voice isn't disabled | `vcrelay:visible`: only players within voice range, as a band (within 24 / within 48). No exact distances, never coordinates |
 | end-to-end | SVC's plugin API: `ClientVoicechatInitializationEvent.setSocketImplementation` (the `voicechat` entrypoint, `E2ePlugin`) | on a tunnelled server, SVC's UDP socket is wrapped in `E2eSocket`: microphone frames are sealed with the client core's `E2e` before they leave, sound frames opened before SVC decodes them, group and location sounds dropped. If SVC ever talks to the relay over a socket that isn't ours, the bridge closes SVC's voice connection |
 | chat key | `Minecraft.getProfileKeyPairManager().prepareKeyPair()`; Mojang's validator found by type (`getProfileKeySignatureValidator()` up to 1.21.8, `services()` after) | signs this session's end-to-end identity, and checks everyone else's against Mojang |
+| `/vcbridge` | a mixin on `ClientPacketListener.sendCommand` (optional: if it ever stops matching, only the command is missing) | answers `/vcbridge debug` on this PC; never sent to the server |
+| player names | `Level.getPlayerByUUID` | names in the `/vcbridge debug` readout |
 
 The wire protocol is in [control-protocol.md](../../docs/control-protocol.md). Minecraft is used through Fabric's intermediary
 names (`class_310` = `Minecraft`, ...), all in one file, [`Mc.java`](../src/main/java/vcrelay/shim/fabric/Mc.java),

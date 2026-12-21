@@ -113,6 +113,14 @@ public final class HookCheck {
             boolean viaServices = services && vcrelay.shim.fabric.SvcBridge.servicesValidatorFound();
             require(direct + (viaServices ? 1 : 0) == 1, "direct getters " + direct + ", via services() " + viaServices);
         });
+        check("/vcbridge is answered locally: ClientPacketListener.sendCommand(String)", () -> {
+            Method m = net.minecraft.client.multiplayer.ClientPacketListener.class.getMethod("sendCommand", String.class);
+            require(m.getReturnType() == void.class, "unexpected shape: " + m);
+        });
+        check("/vcbridge debug names players: Level.getPlayerByUUID(UUID)", () -> {
+            Method m = net.minecraft.world.level.Level.class.getMethod("getPlayerByUUID", UUID.class);
+            require(net.minecraft.world.entity.player.Player.class.isAssignableFrom(m.getReturnType()), "unexpected shape: " + m);
+        });
         check("every tunnelled incoming channel is a NetManager field", () -> {
             for (String field : List.of("secretChannel", "playerStateChannel", "playerStatesChannel", "removePlayerStateChannel",
                     "addGroupChannel", "removeGroupChannel", "joinedGroupChannel")) {
